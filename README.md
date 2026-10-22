@@ -43,7 +43,7 @@ This avoids wasting review attempts on unavailable model names.
 - reasoning effort: `medium`
 - target: current working-tree changes
 - sandbox: read-only
-- session: ephemeral
+- session: persisted (so ccusage can count usage)
 - behavior: review only
 
 If no model is explicitly specified, the user's configured Codex model is used.

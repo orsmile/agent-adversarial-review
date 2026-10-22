@@ -49,12 +49,13 @@ Run Codex from the repository being reviewed:
 ```sh
 codex exec \
   --sandbox read-only \
-  --ephemeral \
   --config 'model_reasoning_effort="<effort>"' \
   -
 ```
 
 Send the review request through stdin.
+
+Do not pass `--ephemeral`: it skips writing the session file under `~/.codex/sessions/`, which is what usage trackers such as ccusage read.
 
 When the user specifies a verified model, add:
 
