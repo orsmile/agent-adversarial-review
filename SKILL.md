@@ -1,17 +1,17 @@
 ---
-name: codex-adversarial-review
-description: Run Codex as a lightweight adversarial second-opinion reviewer for code changes, with configurable reasoning effort and model.
+name: agent-adversarial-review
+description: Run Codex or Antigravity CLI (agy) as a lightweight adversarial second-opinion reviewer for code changes, with configurable reasoning effort and model. Use when the user asks for an adversarial review, a second opinion, or a Codex or agy review of a change.
 ---
 
-# Codex Adversarial Review
+# Adversarial Review
 
-Use Codex CLI to challenge whether a code change is safe to ship.
+Use an external coding agent to challenge whether a code change is safe to ship.
 
-Default to `medium` reasoning effort. Accept explicit overrides for model, effort, base ref, and review focus.
+Default to `medium` reasoning effort. Accept explicit overrides for reviewer, model, effort, base ref, and review focus.
 
 Review the current working-tree changes unless a base ref is specified. For a base ref, review `<base>...HEAD`.
 
-Ask Codex to look for material risks in:
+Ask the reviewer to look for material risks in:
 
 - correctness and violated invariants
 - concurrency, ordering, lifetime, and ownership
@@ -26,47 +26,21 @@ Ground every finding in repository evidence and a concrete failure scenario. Exp
 
 If the user provides a focus, give it additional priority without excluding other material issues.
 
-## Model selection
+## Choose the reviewer
 
-When the user specifies a model, verify it against the current Codex runtime model catalog before starting the review.
+- **Codex** (default): follow [references/codex.md](references/codex.md).
+- **agy** (Antigravity CLI): use it when the user asks for agy or Antigravity. Follow [references/agy.md](references/agy.md).
 
-Use a compact slug-only listing:
+Do not switch reviewers on your own. If the requested reviewer is not installed or fails, report that instead of running the other one.
 
-```sh
-codex debug models | jq -r '.models[].slug'
-```
+## Rules for every reviewer
 
-If `jq` is unavailable, use another local JSON parser but keep only the model slugs.
+When the user specifies a model, verify it against the reviewer's model catalog before starting the review. Match the requested model exactly. If it is unavailable, return the available models instead of starting trial review runs with guessed alternatives.
 
-Match the requested model exactly. If it is unavailable, return the available slugs instead of starting trial review runs with guessed alternatives.
+When no model is specified, inherit the user's configured model for that reviewer.
 
-When no model is specified, inherit the user's configured Codex model.
-
-## Run Codex
-
-Run Codex from the repository being reviewed:
-
-```sh
-codex exec \
-  --sandbox read-only \
-  --config 'model_reasoning_effort="<effort>"' \
-  -
-```
-
-Send the review request through stdin.
-
-Do not pass `--ephemeral`: it skips writing the session file under `~/.codex/sessions/`, which is what usage trackers such as ccusage read.
-
-When the user specifies a verified model, add:
-
-```sh
---model "<model>"
-```
-
-Otherwise inherit the user's Codex model.
-
-Do not change the user's Codex configuration. Do not silently substitute a different model or effort.
+Do not change the reviewer's configuration. Do not silently substitute a different model or effort.
 
 Review only; do not modify the repository.
 
-Return Codex's findings as the result.
+Return the reviewer's findings as the result.
