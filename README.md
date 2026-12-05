@@ -12,6 +12,18 @@ Use it as a cheap second opinion when you want another coding agent to challenge
 npx skills add orsmile/agent-adversarial-review
 ```
 
+### Upgrading from codex-adversarial-review
+
+`npx skills update` cannot follow the rename and fails with
+`No matching skills found`. Remove the old skill and install the new one:
+
+```sh
+npx skills remove codex-adversarial-review -g
+npx skills add orsmile/agent-adversarial-review -g
+```
+
+For a project-level install, drop `-g` from both commands.
+
 ## Usage
 
 Examples:
