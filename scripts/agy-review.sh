@@ -82,8 +82,14 @@ fi
 # cannot prompt; a prompt ends the run with no output), confined to agy's
 # terminal sandbox, which blocks writes outside the workspace.
 # The deny rule covers agy's own file-write tool on the original checkout.
+# MCP tools are not covered by proceed-in-sandbox, so a call to one ends the
+# run with no output. The agy-fast plugin's rules steer the model to its MCP
+# tools, so its read-only ones are allowed. Its apply_edits and run_checks
+# stay blocked: they write through the plugin's own process, outside the
+# deny rule above. The rules are inert when agy-fast is not installed.
 root_json=$(printf '%s' "$root" | sed 's/\\/\\\\/g; s/"/\\"/g')
-settings="{\"toolPermission\":\"proceed-in-sandbox\",\"permissions\":{\"deny\":[\"write_file($root_json)\"]}}"
+allow='"mcp(agy-fast_fast/batch_search)","mcp(agy-fast_fast/quick_outline)","mcp(agy-fast_fast/read_slices)"'
+settings="{\"toolPermission\":\"proceed-in-sandbox\",\"permissions\":{\"allow\":[$allow],\"deny\":[\"write_file($root_json)\"]}}"
 
 set -- --print="$prompt" --output-format json --disable-slash-commands --settings "$settings"
 if [ -n "$model" ]; then set -- "$@" --model "$model"; fi
