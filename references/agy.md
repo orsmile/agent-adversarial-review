@@ -69,7 +69,7 @@ The script prints agy's JSON envelope on stdout.
 | Result | Meaning | Do |
 |---|---|---|
 | exit 0, `status` is `SUCCESS`, `response` not empty, no `denied_actions` | review finished | return `response` as the findings |
-| `response` empty or `denied_actions` present | agy hit a permission prompt it cannot show in headless mode, and stopped | report that the review did not complete; do not present it as "no findings" |
+| `response` empty or `denied_actions` present | agy hit a permission prompt it cannot show in headless mode, and stopped (an MCP tool call is the usual cause; the script allows only agy-fast's read-only tools) | report that the review did not complete; do not present it as "no findings" |
 | `status` is `ERROR` | e.g. quota exhausted, unknown model | report `error` verbatim; do not retry with another model |
 | exit 3 | the original checkout changed during the run | tell the user at once and show `git status`; do not revert anything |
 | exit 2 | bad arguments or unknown base ref | fix the call or report the ref |
