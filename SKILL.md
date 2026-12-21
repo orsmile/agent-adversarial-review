@@ -35,6 +35,8 @@ Do not switch reviewers on your own. If the requested reviewer is not installed 
 
 ## Rules for every reviewer
 
+Launch every reviewer with `hc run --bg` (herdr-core), whatever harness you run in. Do not start it as a foreground command, a shell `&`, `nohup`, or your harness's own background task. The reference for each reviewer gives the command.
+
 When the user specifies a model, verify it against the reviewer's model catalog before starting the review. Match the requested model exactly. If it is unavailable, return the available models instead of starting trial review runs with guessed alternatives.
 
 When no model is specified, inherit the user's configured model for that reviewer.

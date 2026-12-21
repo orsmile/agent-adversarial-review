@@ -12,6 +12,9 @@ Use it as a cheap second opinion when you want another coding agent to challenge
 npx skills add orsmile/agent-adversarial-review
 ```
 
+The skill launches every reviewer with [herdr-core](https://github.com/herdrdev/herdr-core)
+(`hc run --bg`), so `hc` must be on `PATH`.
+
 ### Upgrading from codex-adversarial-review
 
 `npx skills update` cannot follow the rename and fails with
@@ -61,6 +64,8 @@ This avoids wasting review attempts on unavailable model names.
 ## Defaults
 
 - reviewer: Codex (agy when you ask for it)
+- launch: `hc run --bg`, in every harness; Codex stays one interactive agent
+  for all rounds of a review, so later rounds do not reread the repository
 - reasoning effort: `medium`
 - target: current working-tree changes
 - sandbox: read-only (Codex); disposable clone (agy, see below)

@@ -53,14 +53,20 @@ repository-relative paths before returning the findings.
 
 ## Run
 
-Run from inside the repository being reviewed:
+Launch it with `hc run --bg` (herdr-core), whatever harness you run in, from
+inside the repository being reviewed. Run `hc` outside any sandbox, because
+it writes its core lock:
 
 ```sh
-sh <skill-dir>/scripts/agy-review.sh [--base <ref>] [--model <model>] [--effort <effort>] <prompt-file>
+hc run --bg --name review-<topic> --cwd <repo> -- \
+  sh <skill-dir>/scripts/agy-review.sh [--base <ref>] [--model <model>] [--effort <effort>] <prompt-file>
 ```
 
-A review can take several minutes. Run it in the background or with a long
-timeout. Do not pass a short time limit.
+A review can take several minutes. Wait with `hc wait review-<topic>` (again
+after each `reason: timeout`; the script is a plain program, so the wait ends
+when it exits), then read its output with `hc read --lines 400 review-<topic>`.
+Do not pass a short time limit, and do not sleep or poll. The script is
+headless, so each round is a new run.
 
 ## Read the result
 
