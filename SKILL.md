@@ -1,6 +1,6 @@
 ---
 name: agent-adversarial-review
-description: Run Codex or Antigravity CLI (agy) as a lightweight adversarial second-opinion reviewer for code changes, with configurable reasoning effort and model. Use when the user asks for an adversarial review, a second opinion, or a Codex or agy review of a change.
+description: Run Codex, Antigravity CLI (agy) or Claude Code as a lightweight adversarial second-opinion reviewer for code changes, with configurable reasoning effort and model. Use when the user asks for an adversarial review, a second opinion, or a Codex, agy or Claude review of a change.
 ---
 
 # Adversarial Review
@@ -30,12 +30,18 @@ If the user provides a focus, give it additional priority without excluding othe
 
 - **Codex** (default): follow [references/codex.md](references/codex.md).
 - **agy** (Antigravity CLI): use it when the user asks for agy or Antigravity. Follow [references/agy.md](references/agy.md).
+- **Claude Code**: use it when the user asks for Claude or Claude Code as the reviewer. It is a separate `claude` process, not a sub-agent of the current session. Follow [references/claude.md](references/claude.md).
 
 Do not switch reviewers on your own. If the requested reviewer is not installed or fails, report that instead of running the other one.
 
 ## Rules for every reviewer
 
-Launch every reviewer with `hc run --bg` (herdr-core), whatever harness you run in. Do not start it as a foreground command, a shell `&`, `nohup`, or your harness's own background task. The reference for each reviewer gives the command.
+Check once whether `hc` (herdr-core) is installed: `command -v hc`.
+
+- **Installed**: launch the reviewer with `hc run --bg`, whatever harness you run in, so that the user can watch and steer it and later rounds go to the same agent. Do not start it as a foreground command, a shell `&`, `nohup`, or your harness's own background task. If `hc` fails, report its error; do not fall back to the way below.
+- **Not installed**: run the reviewer's non-interactive command, as your harness's background task if it has one. A review can take several minutes, so do not pass a short time limit.
+
+The reference for each reviewer gives both commands.
 
 When the user specifies a model, verify it against the reviewer's model catalog before starting the review. Match the requested model exactly. If it is unavailable, return the available models instead of starting trial review runs with guessed alternatives.
 
