@@ -64,8 +64,9 @@ This avoids wasting review attempts on unavailable model names.
 ## Defaults
 
 - reviewer: Codex (agy when you ask for it)
-- launch: `hc run --bg`, in every harness; Codex stays one interactive agent
-  for all rounds of a review, so later rounds do not reread the repository
+- launch: `hc run --bg`, in every harness; the reviewer stays one interactive
+  agent for all rounds of a review, so you can watch it and later rounds do not
+  reread the repository. Outside an `hc` terminal, the agy script runs headless
 - reasoning effort: `medium`
 - target: current working-tree changes
 - sandbox: read-only (Codex); disposable clone (agy, see below)

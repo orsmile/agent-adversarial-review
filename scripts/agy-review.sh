@@ -16,8 +16,13 @@
 # untracked (non-ignored) files. With --base, it gets HEAD only. Local branches
 # and tags are copied, so --base can name either.
 #
-# Prints agy's JSON result envelope on stdout. Exit status: agy's own status,
-# or 3 if the original checkout changed during the run.
+# In an hc (herdr-core) terminal, agy opens its interactive screen with the
+# prompt as the first message, so the review can be watched, steered and given
+# another round; the clone stays until agy exits. Anywhere else, agy runs
+# headless and the script prints its JSON result envelope on stdout.
+#
+# Exit status: agy's own status, or 3 if the original checkout changed during
+# the run.
 
 set -eu
 
@@ -59,7 +64,10 @@ fingerprint() {
 tmp=$(mktemp -d)
 wt=$tmp/repo
 cleanup() { rm -rf "$tmp"; }
-trap cleanup EXIT INT TERM
+trap cleanup EXIT
+trap 'exit 129' HUP
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 before=$(fingerprint)
 
@@ -78,6 +86,9 @@ if [ -z "$base" ]; then
   git ls-files -z --others --exclude-standard | tar --null -T - -cf - | tar -C "$wt" -xf -
 fi
 
+interactive=''
+if [ -n "${HC_TERMINAL_ID:-}" ] && [ -t 0 ] && [ -t 1 ]; then interactive=1; fi
+
 # proceed-in-sandbox: shell commands run without prompting (headless mode
 # cannot prompt; a prompt ends the run with no output), confined to agy's
 # terminal sandbox, which blocks writes outside the workspace.
@@ -91,13 +102,22 @@ root_json=$(printf '%s' "$root" | sed 's/\\/\\\\/g; s/"/\\"/g')
 allow='"mcp(agy-fast_fast/batch_search)","mcp(agy-fast_fast/quick_outline)","mcp(agy-fast_fast/read_slices)"'
 settings="{\"toolPermission\":\"proceed-in-sandbox\",\"permissions\":{\"allow\":[$allow],\"deny\":[\"write_file($root_json)\"]}}"
 
-set -- --print="$prompt" --output-format json --disable-slash-commands --settings "$settings"
+set -- --settings "$settings"
+if [ -n "$interactive" ]; then
+  set -- "$@" --prompt-interactive="$prompt"
+else
+  set -- "$@" --print="$prompt" --output-format json --disable-slash-commands
+fi
 if [ -n "$model" ]; then set -- "$@" --model "$model"; fi
 if [ -n "$effort" ]; then set -- "$@" --effort "$effort"; fi
 
 status=0
-(cd "$wt" && agy "$@") >"$tmp/result.json" || status=$?
-cat "$tmp/result.json"
+if [ -n "$interactive" ]; then
+  (cd "$wt" && agy "$@") || status=$?
+else
+  (cd "$wt" && agy "$@") >"$tmp/result.json" || status=$?
+  cat "$tmp/result.json"
+fi
 
 after=$(fingerprint)
 if [ "$before" != "$after" ]; then

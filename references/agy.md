@@ -53,32 +53,70 @@ repository-relative paths before returning the findings.
 
 ## Run
 
-Launch it with `hc run --bg` (herdr-core), whatever harness you run in, from
-inside the repository being reviewed. Run `hc` outside any sandbox, because
-it writes its core lock:
+The script picks the mode from where it runs:
 
-```sh
-hc run --bg --name review-<topic> --cwd <repo> -- \
-  sh <skill-dir>/scripts/agy-review.sh [--base <ref>] [--model <model>] [--effort <effort>] <prompt-file>
-```
+| Where | Mode |
+|---|---|
+| in an `hc` (herdr-core) terminal | interactive: the review shows on screen, the user can steer it, and later rounds go to the same agent |
+| anywhere else, for example when `hc` is not installed | headless: prints one JSON envelope at the end |
 
-A review can take several minutes. Wait with `hc wait review-<topic>` (again
-after each `reason: timeout`; the script is a plain program, so the wait ends
-when it exits), then read its output with `hc read --lines 400 review-<topic>`.
-Do not pass a short time limit, and do not sleep or poll. The script is
-headless, so each round is a new run.
+Use `hc` whenever it is available. Run `hc` outside any sandbox, because it
+writes its core lock.
+
+### Interactive, with hc
+
+1. Launch it from inside the repository being reviewed:
+
+   ```sh
+   hc run --bg --name review-<topic> --cwd <repo> -- \
+     sh <skill-dir>/scripts/agy-review.sh [--base <ref>] [--model <model>] [--effort <effort>] <prompt-file>
+   ```
+
+2. `hc wait review-<topic>`. The first stop is normally `status: blocked` on
+   agy's question whether to trust the folder. Read the screen; if it asks that
+   about the temporary clone, press `hc keys review-<topic> enter`.
+3. `hc wait` again until `status` is `done`: after each `reason: timeout`, and
+   after an `idle` that comes before the prompt is on screen. Do not sleep or
+   poll. A later `blocked` is a permission question: read it and ask the user.
+4. Read the findings with `hc read --lines 400 review-<topic>`.
+5. For the next round, bring the clone up to date, then send to the same agent.
+   `hc get review-<topic>` gives the clone's path in the label `hc_resume.cwd`:
+
+   ```sh
+   git -C <clone> fetch <repo> HEAD && git -C <clone> checkout --detach FETCH_HEAD
+   hc send --wait review-<topic> "<what changed, what to recheck>"
+   ```
+
+   For uncommitted changes, reset the clone with `git -C <clone> checkout -- .`
+   and apply the output of `git diff HEAD --binary` there instead.
+6. When the review is done, type `/exit` as keys. `hc send` adds a sender tag,
+   so agy would take it as a message:
+
+   ```sh
+   hc keys review-<topic> / e x i t enter
+   hc wait review-<topic>
+   ```
+
+   The script then checks the original checkout and deletes the clone. `hc kill`
+   also deletes the clone, but skips that check.
+
+### Headless, without hc
+
+Run the script itself with the same arguments, in the harness's background if
+it has one. A review can take several minutes, so do not pass a short time
+limit. Each round is a new run.
 
 ## Read the result
 
-The script prints agy's JSON envelope on stdout.
-
-| Result | Meaning | Do |
-|---|---|---|
-| exit 0, `status` is `SUCCESS`, `response` not empty, no `denied_actions` | review finished | return `response` as the findings |
-| `response` empty or `denied_actions` present | agy hit a permission prompt it cannot show in headless mode, and stopped (an MCP tool call is the usual cause; the script allows only agy-fast's read-only tools) | report that the review did not complete; do not present it as "no findings" |
-| `status` is `ERROR` | e.g. quota exhausted, unknown model | report `error` verbatim; do not retry with another model |
-| exit 3 | the original checkout changed during the run | tell the user at once and show `git status`; do not revert anything |
-| exit 2 | bad arguments or unknown base ref | fix the call or report the ref |
+| Mode | Result | Meaning | Do |
+|---|---|---|---|
+| both | exit 3 | the original checkout changed during the run | if you edited it yourself between rounds, check that `git status` and the diff show only your edits; otherwise tell the user at once. Do not revert anything |
+| both | exit 2 | bad arguments or unknown base ref | fix the call or report the ref |
+| interactive | `status: done` and findings on screen | round finished | return the findings |
+| interactive | `status: error` | e.g. quota exhausted, unknown model | report the screen's error verbatim; do not retry with another model |
+| headless | exit 0, `status` is `SUCCESS`, `response` not empty, no `denied_actions` | review finished | return `response` as the findings |
+| headless | `response` empty or `denied_actions` present | agy hit a permission prompt it cannot show, and stopped (an MCP tool call is the usual cause; the script allows only agy-fast's read-only tools) | report that the review did not complete; do not present it as "no findings" |
+| headless | `status` is `ERROR` | e.g. quota exhausted, unknown model | report `error` verbatim; do not retry with another model |
 
 ## Scope notes
 
